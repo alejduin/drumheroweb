@@ -93,6 +93,7 @@ channel 10 can be mapped from the calibration screen, but have not been tested.
 ## Current limitations
 
 - Transcription makes mistakes, especially with toms and cymbals.
+- In cloud mode, only accounts authorized by the owner can import songs.
 - Analyzing a song requires the Python worker to be running. Until then, imported
   songs wait in a queue.
 - Web MIDI needs Chrome or Edge, and either `localhost` or HTTPS.

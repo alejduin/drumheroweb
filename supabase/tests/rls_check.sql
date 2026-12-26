@@ -12,6 +12,9 @@ begin
   insert into auth.users (id, aud, role, is_anonymous)
   values (a, 'authenticated', 'authenticated', true), (b, 'authenticated', 'authenticated', true);
 
+  -- Solo A está autorizada a importar (limit_imports)
+  insert into public.importers (user_id) values (a);
+
   perform set_config('role', 'authenticated', true);
 
   -- A crea su canción y su trabajo
@@ -25,9 +28,9 @@ begin
 
   -- A no puede tocar columnas que escribe el worker
   begin
-    update public.songs set status = 'ready' where id = s;
-    raise exception 'A cambio status';
-  exception when insufficient_privilege then ok := ok || ' | A no cambia songs.status';
+    update public.songs set audio_sha256 = repeat('0', 64) where id = s;
+    raise exception 'A cambio audio_sha256';
+  exception when insufficient_privilege then ok := ok || ' | A no cambia songs.audio_sha256';
   end;
   begin
     insert into public.jobs (song_id, status) values (s, 'done');
@@ -78,6 +81,25 @@ begin
   exception when insufficient_privilege then ok := ok || ' | B no crea jobs ajenos';
   end;
   ok := ok || ' | B no ve ni edita ni borra lo de A';
+
+  -- B no está en importers: ni sube audio, ni crea canciones, ni se autoriza sola
+  begin
+    insert into storage.objects (bucket_id, name) values ('audio', b::text || '/x/original.mp3');
+    raise exception 'B subio audio sin autorizacion';
+  exception when insufficient_privilege then ok := ok || ' | B no sube audio';
+  end;
+  begin
+    insert into public.songs (id, title, file_name, audio_path, duration_s)
+    select x, 'x', 'x.mp3', b::text || '/' || x::text || '/original.mp3', 10
+    from (select gen_random_uuid() as x) r;
+    raise exception 'B creo cancion sin autorizacion';
+  exception when insufficient_privilege then ok := ok || ' | B no crea canciones';
+  end;
+  begin
+    insert into public.importers (user_id) values (b);
+    raise exception 'B se autorizo';
+  exception when insufficient_privilege then ok := ok || ' | B no se autoriza';
+  end;
 
   raise exception 'RLS OK%', ok;
 end $$;

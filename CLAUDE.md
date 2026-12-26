@@ -41,7 +41,7 @@ npm run typecheck    # tsc -b (revisa app + config)
 npm run lint         # ESLint, 0 warnings
 npm run test:run     # Vitest single run
 npm run format       # Prettier
-npm run deploy       # Publica el build estático en Vercel (https://drumhero-beta.vercel.app); exige .env.local
+npm run deploy       # Publica el build estático en Vercel; exige .env.local
 ```
 
 Worker (a partir de la Fase A): ver `worker/README.md`.
@@ -120,6 +120,6 @@ compás y beat se derivan de `grid.beats` / `grid.downbeats`. `confidence < 0.6`
 
 - [x] Fase 0 — preparación (design/, strict typecheck, husky, CLAUDE.md V2)
 - [ ] Fase A — prueba de concepto de IA: A1–A5 hechas; falta A6 (`worker/poc/REPORT.md`)
-- [x] Fase B — juego con chart propio: B1–B15 hechas (B12 en Supabase `drumhero`, publicado en https://drumhero-beta.vercel.app con `npm run deploy`)
+- [x] Fase B — juego con chart propio: B1–B15 hechas (B12 en Supabase `drumhero`, publicado en Vercel con `npm run deploy`)
 - [x] Fase C — YouTube y editor: C1–C5 hechas (video sincronizado, asistente de offset, editor con guardado en Supabase, escuchar la transcripción, grabar con el kit)
 - [ ] Fase D — aprendizaje: D1–D8 hechas (dificultades, tempo 50–100 % con WSOLA propio, loop A–B con cuenta y rampa, modo espera, capas, compases flojos, historial/racha/meta/insignias en Supabase, latencia por dispositivo, PWA y panel de rendimiento); falta la verificación manual con el kit
