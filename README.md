@@ -1,73 +1,115 @@
-# React + TypeScript + Vite
+# DrumHero
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**Play your own songs on a real electronic drum kit, in the browser.**
 
-Currently, two official plugins are available:
+Upload a song and an AI pipeline isolates the drums, transcribes them and builds a
+playable score. Connect a kit over USB, follow the notation and get feedback on
+every hit.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Chrome or Edge on desktop · Interface in Spanish
 
-## React Compiler
+![Drum notation scrolling past the timing line, with score, sections and practice settings](docs/images/game.webp)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+*A built-in song played with simulated MIDI input.*
 
-## Expanding the ESLint configuration
+**Status:** beta. The game, editor and practice tools are built. Testing of the
+newest practice features on a physical kit is still in progress.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Features
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+- **Song import:** turns an MP3, WAV or M4A file into a drum score, with three
+  difficulty levels.
+- **Two views:** standard drum notation or one lane per drum.
+- **Timing feedback** for each hit, showing whether you play early or late.
+- **Practice tools:** loops, slower tempo at the same pitch, a mode that waits for
+  the right hit, and layers that add the kit piece by piece.
+- **Focus on weak spots:** finds your least accurate measures and suggests them for
+  practice.
+- **Score editor:** corrects the AI's mistakes by hand or by recording on the kit.
+- **Muted YouTube video** synchronized with the song.
+- **Calibration** of latency and MIDI notes for each device.
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+![Results screen with accuracy by drum and by measure](docs/images/results.webp)
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## How it works
+
+```mermaid
+flowchart TB
+    Song[Song file] --> Cloud[(Supabase)]
+    Cloud --> Worker[Python worker]
+    subgraph Analysis
+        Worker --> Demucs[Demucs: isolate drums]
+        Demucs --> ADTOF[ADTOF: detect hits]
+        ADTOF --> Beat[beat_this: find beats]
+        Beat --> Chart[Quantized score]
+    end
+    Chart --> Cloud
+    Cloud --> Engine[Game engine]
+    Kit[Drum kit] -->|USB MIDI| Engine
+    Engine --> Canvas[Canvas score and feedback]
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+| Decision | Why |
+|---|---|
+| The song's audio position is the only clock | Score, metronome, video and scoring cannot drift apart |
+| Hits are judged by their MIDI timestamp | Accuracy does not depend on the frame rate |
+| The score is drawn on a canvas, outside React | React does not re-render on every frame |
+| Scores keep the real beat positions | Recorded songs rarely hold one exact tempo |
+| Low-confidence notes are marked for review | Transcription is imperfect, so the player can correct it |
+| Row-level security on every table | Each account can only reach its own songs and results |
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+**Stack:** React, TypeScript, Vite, Zustand, Tailwind CSS, Web Audio, Web MIDI,
+Supabase, Python, FastAPI, PyTorch and Docker.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Run it locally
+
+Requires Node.js 22.12 or later.
+
+```bash
+git clone https://github.com/alejduin/drumheroweb.git
+cd drumheroweb
+npm install
+npm run dev
 ```
+
+Open [localhost:5173](http://localhost:5173) and allow MIDI access. Three practice
+songs are included, so you can play without setting up the AI worker or Supabase.
+
+To analyze your own songs, you also need Docker. See the
+[worker guide](worker/README.md) (in Spanish).
+
+| Command | Description |
+|---|---|
+| `npm run test:run` | Run the frontend tests |
+| `npm run typecheck` | Check types |
+| `npm run lint` | Run ESLint |
+| `npm run build` | Create the production build |
+
+## Compatible kits
+
+DrumHero is built around the **Roland TD-02KV**. Other USB MIDI kits that use
+channel 10 can be mapped from the calibration screen, but have not been tested.
+
+## Current limitations
+
+- Transcription makes mistakes, especially with toms and cymbals.
+- Analyzing a song requires the Python worker to be running. Until then, imported
+  songs wait in a queue.
+- Web MIDI needs Chrome or Edge, and either `localhost` or HTTPS.
+
+## Documentation
+
+The [requirements](REQUIREMENTS_V2.md) and [technical plan](PLAN_V2.md) are in
+Spanish. `REQUIREMENTS.md` and `PLAN.md` describe the first prototype.
+
+## License
+
+No license has been granted. The code is public for reference, and all rights are
+reserved. The ADTOF model weights, downloaded separately, are licensed
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) for
+non-commercial use only.
+
+---
+
+Built by [Jhony Alejandro Hernández Duin](https://github.com/alejduin), using Claude
+Code as a development assistant.
