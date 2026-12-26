@@ -39,6 +39,8 @@ export class GameEngine {
   private resolvedNotes = new Set<NoteEvent>()
 
   private songStartTime: number | null = null
+  // Posición de la canción al pausar; null mientras corre
+  private pausedAtMs: number | null = null
   private rafId: number | null = null
   private isRunning = false
   private latencyOffsetMs = 0
@@ -75,6 +77,7 @@ export class GameEngine {
 
   pause(): void {
     if (!this.isRunning) return
+    this.pausedAtMs = this.currentGameTimeMs()
     this.isRunning = false
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId)
@@ -83,10 +86,10 @@ export class GameEngine {
   }
 
   resume(): void {
-    if (this.isRunning || !this.song || this.songStartTime === null) return
+    if (this.isRunning || !this.song || this.pausedAtMs === null) return
     // Reajustar el origen del reloj para compensar el tiempo pausado
-    const pausedAt = this.currentGameTimeMs()
-    this.songStartTime = performance.now() - pausedAt
+    this.songStartTime = performance.now() - this.pausedAtMs
+    this.pausedAtMs = null
     this.isRunning = true
     this.rafId = requestAnimationFrame(this.loop)
   }
@@ -103,6 +106,7 @@ export class GameEngine {
   }
 
   currentGameTimeMs(): number {
+    if (this.pausedAtMs !== null) return this.pausedAtMs
     if (this.songStartTime === null) return 0
     return performance.now() - this.songStartTime
   }
@@ -234,6 +238,7 @@ export class GameEngine {
     this.pendingNotes = []
     this.resolvedNotes = new Set()
     this.songStartTime = null
+    this.pausedAtMs = null
   }
 }
 

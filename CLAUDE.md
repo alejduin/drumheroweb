@@ -14,7 +14,7 @@ Todo corre en el navegador — sin backend en Fase 1-3.
 | Framework | React 18 + TypeScript + Vite |
 | MIDI | Web MIDI API nativa (sin librerías) |
 | Renderizado | Canvas 2D (no SVG — rendimiento) |
-| Audio/Metrónomo | Tone.js |
+| Audio/Metrónomo | Web Audio API nativa |
 | Video | YouTube IFrame API |
 | Estado global | Zustand |
 | Estilos | Tailwind CSS |

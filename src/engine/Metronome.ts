@@ -7,7 +7,7 @@
  * - La precisión del timing la da el reloj de hardware del AudioContext,
  *   no el setInterval (que solo sirve para disparar el scheduler).
  *
- * Esto evita cualquier advertencia de Tone.js y añade latencia mínima.
+ * No depende de librerías de audio externas.
  */
 export class Metronome {
   private audioCtx: AudioContext | null = null
@@ -25,16 +25,26 @@ export class Metronome {
   /**
    * Inicia el metrónomo. Debe llamarse dentro de un handler de evento de usuario
    * para que el navegador permita crear el AudioContext.
+   *
+   * @param positionMs Posición de la canción; al reanudar, alinea el siguiente
+   *                   click con el siguiente beat y conserva el acento.
    */
-  async start(bpm: number, volume = 0.7): Promise<void> {
+  async start(bpm: number, volume = 0.7, positionMs = 0): Promise<void> {
     this.stop()
 
     this.audioCtx = new AudioContext()
     this.bpm = bpm
     this.volume = volume
-    this.beat = 0
-    // Pequeño delay inicial para evitar click inmediato al arrancar
-    this.nextBeatTime = this.audioCtx.currentTime + 0.05
+    if (positionMs > 0) {
+      const msPerBeat = 60_000 / bpm
+      const nextBeat = Math.ceil(positionMs / msPerBeat)
+      this.beat = nextBeat % 4
+      this.nextBeatTime = this.audioCtx.currentTime + (nextBeat * msPerBeat - positionMs) / 1000
+    } else {
+      this.beat = 0
+      // Pequeño delay inicial para evitar click inmediato al arrancar
+      this.nextBeatTime = this.audioCtx.currentTime + 0.05
+    }
 
     this.schedulerId = setInterval(
       () => this.schedule(),

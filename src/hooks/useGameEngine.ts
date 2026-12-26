@@ -1,4 +1,5 @@
 import { useCallback } from 'react'
+import { gameEngine } from '@/engine/GameEngine'
 import { metronome } from '@/engine/Metronome'
 import { useGameStore } from '@/store/gameStore'
 import { useSettingsStore } from '@/store/settingsStore'
@@ -38,7 +39,7 @@ export function useGameEngine() {
     async (bpm: number) => {
       resumeGame()
       if (metronomeVolume > 0) {
-        await metronome.start(bpm, metronomeVolume)
+        await metronome.start(bpm, metronomeVolume, gameEngine.currentGameTimeMs())
       }
     },
     [resumeGame, metronomeVolume],

@@ -141,7 +141,6 @@ secure connection.
 
 ## Current limitations
 
-- Resuming a paused song skips ahead by the time spent paused.
 - There is no calibration screen yet, so the note map can only be changed in
   code.
 - The first MIDI device found is used. Connect the kit before opening the page,
